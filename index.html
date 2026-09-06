@@ -122,7 +122,7 @@ input[type=range]{width:100%; accent-color:var(--copper);}
 .hv-class{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:12px 16px;font-size:13.5px;}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--forest);display:inline-block;margin-right:8px;}
 
-.audience-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:0 0 72px;}
+.audience-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:0 0 72px;}
 .aud-card{border:1px solid var(--line);border-radius:6px;padding:22px 20px;background:var(--panel);}
 .aud-card .num{font-family:'Fraunces',serif;color:var(--copper);font-size:13px;margin-bottom:10px;}
 .aud-card h3{font-size:17px;margin-bottom:8px;}
@@ -323,6 +323,12 @@ tr:last-child td{border-bottom:none;}
       <p>Approve loans, manage users and schools, keep an eye on the whole system.</p>
       <button class="btn ghost small block" onclick="quickEnter('admin')">View admin dashboard</button>
     </div>
+    <div class="aud-card">
+      <div class="num">Parent</div>
+      <h3>Stay in the loop</h3>
+      <p>Track your child's progress, upcoming work, and school fee or loan repayments.</p>
+      <button class="btn ghost small block" onclick="quickEnter('parent')">View parent dashboard</button>
+    </div>
   </div>
 
   <div class="foot-cta">
@@ -371,6 +377,7 @@ const state = {
     teacher: { name:'Mr. B. Lungu', subject:'Physics & Mathematics', initials:'B' },
     borrower: { name:'Grace Mwansa', employer:'Ndola District Council', initials:'G' },
     admin: { name:'Site Administrator', initials:'A' },
+    parent: { name:'Grace Mwansa', child:'Chanda Phiri', grade:'Grade 10', initials:'G' },
   },
   subjects: [
     { name:'Mathematics', progress:78, teacher:'Mr. B. Lungu' },
@@ -445,9 +452,15 @@ const NAV = {
     {id:'users', ic:'◍', label:'Users'},
     {id:'content-mod', ic:'▥', label:'Content'},
   ],
+  parent: [
+    {id:'dashboard', ic:'▤', label:'Dashboard'},
+    {id:'progress', ic:'▥', label:"Child's Progress"},
+    {id:'fees', ic:'$', label:'Fees & Loan'},
+    {id:'notifications', ic:'●', label:'Notifications'},
+  ],
 };
 
-const ROLE_LABEL = { student:'Student', teacher:'Teacher', borrower:'Loan customer', admin:'Administrator' };
+const ROLE_LABEL = { student:'Student', teacher:'Teacher', borrower:'Loan customer', admin:'Administrator', parent:'Parent' };
 
 /* ======================================================================
    ROUTER / SHELL
@@ -463,6 +476,7 @@ function openRoleModal(){
       <button class="role-opt" onclick="enterApp('teacher')"><div class="ic">📘</div><b>Teacher</b><span>Content &amp; grading</span></button>
       <button class="role-opt" onclick="enterApp('borrower')"><div class="ic">💳</div><b>Loan customer</b><span>Apply &amp; repay</span></button>
       <button class="role-opt" onclick="enterApp('admin')"><div class="ic">🛡</div><b>Administrator</b><span>Platform oversight</span></button>
+      <button class="role-opt" onclick="enterApp('parent')"><div class="ic">👪</div><b>Parent</b><span>Track your child</span></button>
     </div>
   `, 'role-modal');
 }
@@ -519,6 +533,7 @@ function titleFor(role, view){
     teacher:{dashboard:'Dashboard', content:'My Content', grading:'Assignments to grade', live:'Live Classes'},
     borrower:{dashboard:'Dashboard', apply:'Apply for a loan', applications:'My Applications', repayments:'Repayments'},
     admin:{dashboard:'Overview', approvals:'Loan Approvals', users:'Users', 'content-mod':'Content'},
+    parent:{dashboard:'Dashboard', progress:"Child's Progress", fees:'Fees & Loan', notifications:'Notifications'},
   };
   return map[role][view] || 'Dashboard';
 }
@@ -922,9 +937,94 @@ admin['content-mod'] = () => `
   </div>`;
 
 /* ======================================================================
+   PARENT VIEWS
+====================================================================== */
+const parent = {};
+
+function childLoans(){ return state.loans.filter(l => l.name === state.users.parent.name); }
+
+parent.dashboard = () => {
+  const u = state.users.parent;
+  const avg = Math.round(state.subjects.reduce((s,x)=>s+x.progress,0) / state.subjects.length);
+  const dueAssignments = state.assignments.filter(a=>a.status==='pending').length;
+  const activeLoan = childLoans().find(l=>l.status==='review'||l.status==='approved'||l.status==='repaying');
+  return `
+  <div class="panel" style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <div><h3 style="font-size:16px;">${u.child}</h3><p class="muted" style="font-size:13px;margin:4px 0 0;">${u.grade} · ${state.subjects.length} subjects</p></div>
+    <span class="pill active">Enrolled</span>
+  </div>
+  <div class="grid cols-3" style="margin-bottom:20px;">
+    <div class="panel kpi"><div class="n">${avg}%</div><div class="l">Average progress</div></div>
+    <div class="panel kpi"><div class="n">${dueAssignments}</div><div class="l">Assignments due</div></div>
+    <div class="panel kpi"><div class="n">${state.liveClasses.length}</div><div class="l">Upcoming live classes</div></div>
+  </div>
+  <div class="grid cols-2">
+    <div class="panel">
+      <h3 style="font-size:16px;margin-bottom:10px;">Upcoming for ${u.child.split(' ')[0]}</h3>
+      ${state.tests.map(t=>`<div class="list-row"><div><div class="t">${t.title}</div><div class="s">${t.subject} · ${t.date}</div></div><span class="pill pending">Test</span></div>`).join('')}
+      ${state.liveClasses.slice(0,1).map(c=>`<div class="list-row"><div><div class="t">${c.title}</div><div class="s">${c.subject} · ${c.time}</div></div><span class="pill active">Live</span></div>`).join('')}
+    </div>
+    <div class="panel">
+      <h3 style="font-size:16px;margin-bottom:10px;">School fees</h3>
+      ${activeLoan ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;"><span class="t">${activeLoan.id} · ${kmoney(activeLoan.amount)}</span>${pillFor(activeLoan.status)}</div>
+        <p class="muted" style="font-size:13px;margin:6px 0 12px;">${activeLoan.purpose}</p>
+        <button class="btn ghost small block" onclick="return go('fees')">View details</button>
+      ` : `<p class="muted" style="font-size:13.5px;">No active fee loan on file.</p>`}
+    </div>
+  </div>`;
+};
+
+parent.progress = () => `
+  <div class="panel">
+    <h3 style="font-size:16px;margin-bottom:4px;">${state.users.parent.child} — subject progress</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 18px;">${state.users.parent.grade}</p>
+    ${state.subjects.map(s=>`
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px;"><span>${s.name} <span class="muted">· ${s.teacher}</span></span><span class="muted">${s.progress}%</span></div>
+        <div class="progress"><i style="width:${s.progress}%"></i></div>
+      </div>`).join('')}
+  </div>`;
+
+parent.fees = () => {
+  const mine = childLoans();
+  return mine.length===0 ? '<div class="empty">No fee loans linked to this account.</div>' : mine.map(l=>{
+    const isRepaying = l.status==='repaying';
+    const total = l.amount + Math.round(l.amount*0.12);
+    const paid = l.paid || 0;
+    const pct = isRepaying ? Math.round((paid/total)*100) : 0;
+    const installment = Math.round(total/l.period);
+    return `
+    <div class="panel" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div><h3 style="font-size:16px;">${l.id} — ${kmoney(l.amount)}</h3><p class="muted" style="font-size:13px;margin:4px 0 0;">${l.purpose} · applied ${l.applied}</p></div>
+        ${pillFor(l.status)}
+      </div>
+      ${loanStepper(l)}
+      ${isRepaying ? `
+        <div class="hr"></div>
+        <div class="progress" style="margin-bottom:6px;"><i style="width:${pct}%"></i></div>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;" class="muted"><span>${kmoney(paid)} paid of ${kmoney(total)}</span><span>${kmoney(total-paid)} remaining</span></div>
+        <div class="list-row" style="padding-top:14px;">
+          <div><div class="t">Next installment</div><div class="s">${kmoney(installment)} due via mobile money</div></div>
+          <button class="btn small copper" onclick="payInstallment('${l.id}', ${installment}, ${total})">Pay now</button>
+        </div>` : ''}
+    </div>`;
+  }).join('');
+};
+
+parent.notifications = () => `
+  <div class="panel">
+    ${state.assignments.filter(a=>a.status==='pending').map(a=>`<div class="list-row"><div><div class="t">Assignment due: ${a.title}</div><div class="s">${a.subject} · due ${a.due}</div></div><span class="pill pending">Assignment</span></div>`).join('')}
+    ${state.tests.map(t=>`<div class="list-row"><div><div class="t">Upcoming test: ${t.title}</div><div class="s">${t.subject} · ${t.date}</div></div><span class="pill pending">Test</span></div>`).join('')}
+    ${state.liveClasses.map(c=>`<div class="list-row"><div><div class="t">Live class: ${c.title}</div><div class="s">${c.subject} · ${c.time}</div></div><span class="pill active">Live</span></div>`).join('')}
+    ${childLoans().filter(l=>l.status==='review').map(l=>`<div class="list-row"><div><div class="t">Loan ${l.id} is under review</div><div class="s">${kmoney(l.amount)} · ${l.purpose}</div></div><span class="pill pending">Loan</span></div>`).join('')}
+  </div>`;
+
+/* ======================================================================
    VIEW REGISTRY
 ====================================================================== */
-const VIEWS = { student, teacher, borrower, admin };
+const VIEWS = { student, teacher, borrower, admin, parent };
 
 /* ======================================================================
    ESC to close modal / drawer
