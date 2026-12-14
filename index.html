@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Explore Amayo’s school fee and learning platform prototype.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Amayo">
+<meta property="og:description" content="Explore Amayo’s school fee and learning platform prototype.">
+<meta property="og:url" content="https://feligo1.github.io/ELECT-project/">
+<meta property="og:image" content="https://feligo1.github.io/ELECT-project/feligo-brand/logo.png">
+<meta name="twitter:card" content="summary_large_image">
 <title>Amayo — Lending &amp; Learning Platform (Prototype)</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
@@ -132,12 +139,12 @@ input[type=range]{width:100%; accent-color:var(--copper);}
 .foot-cta h2{color:#fff;font-size:28px;max-width:22ch;}
 
 /* ---------- app shell ---------- */
-#app{display:none;min-height:100vh;}
+#app{display:none;min-height:100svh;}
 #app.on{display:flex;}
 .rail{
   width:236px;flex-shrink:0;background:var(--ink);color:#fff;
   display:flex;flex-direction:column;padding:20px 14px;
-  position:sticky;top:0;height:100vh;overflow-y:auto;
+  position:sticky;top:0;height:100svh;overflow-y:auto;
 }
 .rail .brand{color:#fff;padding:6px 8px 22px;font-size:18px;}
 .rail .brand .mark{background:var(--gold);color:var(--ink);}
@@ -207,7 +214,7 @@ tr:last-child td{border-bottom:none;}
 .tag{font-size:11.5px;background:var(--paper);border:1px solid var(--line);padding:2px 9px;border-radius:100px;color:var(--muted);}
 
 .modal-bg{position:fixed;inset:0;background:rgba(24,35,51,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;}
-.modal{background:#fff;border-radius:8px;max-width:520px;width:100%;padding:28px;box-shadow:var(--shadow);max-height:88vh;overflow-y:auto;}
+.modal{background:#fff;border-radius:8px;max-width:520px;width:100%;padding:28px;box-shadow:var(--shadow);max-height:88svh;overflow-y:auto;}
 .modal h3{margin-bottom:6px;}
 .modal .close{position:absolute;}
 
@@ -255,6 +262,10 @@ tr:last-child td{border-bottom:none;}
 .scrim-open{overflow:hidden;}
 .rail-scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55;}
 .rail-scrim.on{display:block;}
+
+:focus-visible{outline:3px solid #2563b0;outline-offset:3px}
+:where(code,kbd,pre,samp){font-variant-numeric:slashed-zero}
+blockquote{hanging-punctuation:first last}
 </style>
 </head>
 <body>
@@ -1034,5 +1045,59 @@ document.addEventListener('keydown', e=>{
 });
 </script>
 <div data-feligo-brand style="display:flex;align-items:center;justify-content:center;gap:12px;padding:16px;font:13px Segoe UI,Arial,sans-serif;flex-wrap:wrap"><a href="https://feligo1.github.io/daka-felix-portfolio/" target="_blank" rel="noopener noreferrer" aria-label="Visit Felix Daka’s portfolio" style="display:inline-flex;align-items:center;gap:12px;color:inherit;text-decoration:none;max-width:100%;flex-wrap:wrap;justify-content:center"><span>Developed by Feligo</span><img src="feligo-brand/logo.png" alt="Developed by Feligo" style="width:132px;height:auto;background:white;border-radius:5px;padding:4px" loading="lazy"></a></div>
+<script>/* Keep navigation available to keyboard users and while a menu is open. */
+(() => {
+  for (const header of document.querySelectorAll('.land-nav, .topbar')) {
+  if (!header) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .land-nav, .topbar { position: sticky; top: 0; z-index: 5; transition-property: translate; transition-duration: 180ms; transition-timing-function: ease-out; }
+    :is(.land-nav, .topbar)[data-scroll-hidden] { translate: 0 calc(-100% - 16px); pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .land-nav, .topbar { transition-duration: 0s; }
+    }
+  `;
+  document.head.append(style);
+
+  const scrollTop = () => Math.max(0, window.scrollY);
+  const reveal = () => header.removeAttribute('data-scroll-hidden');
+  let previous = scrollTop();
+  let distance = 0;
+  let scheduled = false;
+
+  const update = () => {
+    scheduled = false;
+    const position = scrollTop();
+    const delta = position - previous;
+    previous = position;
+
+    if (!header.offsetHeight || document.querySelector('#rail.open') || position <= 12 || header.matches(':focus-within') || header.querySelector('[aria-expanded="true"], #menuContent.show')) {
+      reveal();
+      distance = 0;
+      return;
+    }
+    if (!delta) return;
+
+    distance = Math.sign(delta) === Math.sign(distance) ? distance + delta : delta;
+    if (distance <= -8) reveal();
+    if (distance >= 12 && position > header.offsetHeight) {
+      header.setAttribute('data-scroll-hidden', '');
+    }
+  };
+
+  header.addEventListener('focusin', reveal);
+  window.addEventListener('pageshow', () => {
+    previous = scrollTop();
+    distance = 0;
+    reveal();
+  });
+  window.addEventListener('scroll', () => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(update);
+  }, { passive: true });
+  }
+})();</script>
 </body>
 </html>
